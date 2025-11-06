@@ -1,16 +1,15 @@
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Server, Globe, Activity } from 'lucide-react';
+import { Server, Activity, Users } from 'lucide-react';
 
 interface ServerCardProps {
   serverId: string;
-  ipAddress: string;
   region: string;
   status: 'active' | 'idle' | 'attacking';
   playerCount?: number;
 }
 
-export default function ServerCard({ serverId, ipAddress, region, status, playerCount }: ServerCardProps) {
+export default function ServerCard({ serverId, region, status, playerCount }: ServerCardProps) {
   const statusColors = {
     active: 'bg-primary text-primary-foreground',
     idle: 'bg-muted text-muted-foreground',
@@ -34,32 +33,22 @@ export default function ServerCard({ serverId, ipAddress, region, status, player
         </Badge>
       </div>
       
-      <div className="space-y-2 font-mono text-sm">
-        <div className="flex items-center gap-2">
-          <Activity className="w-3 h-3 text-primary shrink-0" />
-          <span className="text-foreground truncate" data-testid={`text-serverid-${serverId}`}>
-            {serverId}
-          </span>
-        </div>
-        
-        <div className="flex items-center gap-2">
-          <Globe className="w-3 h-3 text-primary shrink-0" />
-          <span className="text-muted-foreground" data-testid={`text-ip-${serverId}`}>
-            {ipAddress}
-          </span>
-        </div>
-        
-        <div className="flex items-center justify-between text-xs pt-2 border-t border-border">
-          <span className="text-muted-foreground">Region:</span>
-          <span className="text-foreground font-semibold" data-testid={`text-region-${serverId}`}>
-            {region}
-          </span>
+      <div className="space-y-3 font-mono text-sm">
+        <div className="flex items-start gap-2">
+          <Activity className="w-3 h-3 text-primary shrink-0 mt-0.5" />
+          <div className="flex-1 min-w-0">
+            <div className="text-xs text-muted-foreground mb-1">JOB ID</div>
+            <span className="text-foreground break-all" data-testid={`text-serverid-${serverId}`}>
+              {serverId}
+            </span>
+          </div>
         </div>
         
         {playerCount !== undefined && (
-          <div className="flex items-center justify-between text-xs">
-            <span className="text-muted-foreground">Players:</span>
-            <span className="text-primary font-semibold" data-testid={`text-players-${serverId}`}>
+          <div className="flex items-center gap-2 pt-2 border-t border-border">
+            <Users className="w-3 h-3 text-primary shrink-0" />
+            <span className="text-muted-foreground text-xs">Players:</span>
+            <span className="text-primary font-semibold text-lg ml-auto" data-testid={`text-players-${serverId}`}>
               {playerCount}
             </span>
           </div>

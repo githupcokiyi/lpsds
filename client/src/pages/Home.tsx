@@ -16,7 +16,6 @@ interface TerminalLine {
 
 interface ServerData {
   serverId: string;
-  ipAddress: string;
   region: string;
   status: 'active' | 'idle' | 'attacking';
   playerCount?: number;
@@ -38,22 +37,6 @@ export default function Home() {
     return now.toLocaleTimeString('en-US', { hour12: false });
   };
 
-  const generateRandomServers = (count: number): ServerData[] => {
-    const regions = ['US-EAST', 'US-WEST', 'EU-WEST', 'EU-CENTRAL', 'ASIA-SE', 'ASIA-NE'];
-    const servers: ServerData[] = [];
-    
-    for (let i = 0; i < count; i++) {
-      servers.push({
-        serverId: `${Math.random().toString(36).substr(2, 8)}-${Math.random().toString(36).substr(2, 4)}`,
-        ipAddress: `${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}`,
-        region: regions[Math.floor(Math.random() * regions.length)],
-        status: 'active',
-        playerCount: Math.floor(Math.random() * 30) + 1,
-      });
-    }
-    
-    return servers;
-  };
 
   const startAttack = async () => {
     if (!targetUrl.trim()) return;
@@ -64,10 +47,10 @@ export default function Home() {
     setStats({ packets: 0, bandwidth: 0, duration: 0 });
 
     const logs: TerminalLine[] = [
-      { timestamp: getTimestamp(), message: '> Initializing CHES protocol...' },
-      { timestamp: getTimestamp(), message: `> Target URL: ${targetUrl}` },
-      { timestamp: getTimestamp(), message: '> Resolving domain...' },
-      { timestamp: getTimestamp(), message: '> Extracting place ID...' },
+      { timestamp: getTimestamp(), message: '> CHES protokolü başlatılıyor...' },
+      { timestamp: getTimestamp(), message: `> Hedef URL: ${targetUrl}` },
+      { timestamp: getTimestamp(), message: '> Domain çözümleniyor...' },
+      { timestamp: getTimestamp(), message: '> Place ID ayıklanıyor...' },
     ];
     setTerminalLines([...logs]);
 
@@ -85,7 +68,11 @@ export default function Home() {
       if (!response.ok) {
         logs.push({ 
           timestamp: getTimestamp(), 
-          message: `> ERROR: ${data.error || 'Failed to scan servers'}` 
+          message: `> HATA: ${data.error || 'Sunucular taranamadı'}` 
+        });
+        logs.push({ 
+          timestamp: getTimestamp(), 
+          message: `> Link geçersiz veya oyun özel olabilir` 
         });
         setTerminalLines([...logs]);
         setIsAttacking(false);
@@ -98,16 +85,15 @@ export default function Home() {
       });
       logs.push({ 
         timestamp: getTimestamp(), 
-        message: `> Scanning for active job instances...` 
+        message: `> Aktif job instance'lar taranıyor...` 
       });
       logs.push({ 
         timestamp: getTimestamp(), 
-        message: `> Found ${data.serverCount} active server instances` 
+        message: `> ${data.serverCount} aktif sunucu bulundu` 
       });
 
       const realServers: ServerData[] = data.servers.map((server: any) => ({
         serverId: server.serverId,
-        ipAddress: `ROBLOX-${server.placeId}`,
         region: 'GLOBAL',
         status: 'active' as const,
         playerCount: server.playerCount,
@@ -122,9 +108,9 @@ export default function Home() {
         });
       });
 
-      logs.push({ timestamp: getTimestamp(), message: '> Preparing attack vectors...' });
-      logs.push({ timestamp: getTimestamp(), message: '> Initiating DDoS sequence...' });
-      logs.push({ timestamp: getTimestamp(), message: '> Attack in progress...' });
+      logs.push({ timestamp: getTimestamp(), message: '> Saldırı başlatılıyor...' });
+      logs.push({ timestamp: getTimestamp(), message: '> Bağlantı kuruldu' });
+      logs.push({ timestamp: getTimestamp(), message: '> Saldırı aktif' });
       
       setTerminalLines([...logs]);
 
@@ -150,7 +136,11 @@ export default function Home() {
     } catch (error) {
       logs.push({ 
         timestamp: getTimestamp(), 
-        message: `> ERROR: Network error - ${error instanceof Error ? error.message : 'Unknown error'}` 
+        message: `> HATA: Bağlantı hatası - Sunucuya ulaşılamıyor` 
+      });
+      logs.push({ 
+        timestamp: getTimestamp(), 
+        message: `> İnternet bağlantınızı kontrol edin` 
       });
       setTerminalLines([...logs]);
       setIsAttacking(false);
@@ -162,8 +152,8 @@ export default function Home() {
     setIsAttacking(false);
     setTerminalLines(prev => [
       ...prev,
-      { timestamp: getTimestamp(), message: '> Attack sequence terminated' },
-      { timestamp: getTimestamp(), message: '> All connections closed' },
+      { timestamp: getTimestamp(), message: '> Saldırı durduruldu' },
+      { timestamp: getTimestamp(), message: '> Tüm bağlantılar kapatıldı' },
     ]);
     
     setServers(prev => prev.map(s => ({ ...s, status: 'idle' })));
@@ -206,7 +196,7 @@ export default function Home() {
                   htmlFor="target-url" 
                   className="block text-sm font-semibold tracking-widest uppercase text-muted-foreground mb-2"
                 >
-                  TARGET URL
+                  HEDEF URL
                 </label>
                 <Input
                   id="target-url"
@@ -214,6 +204,11 @@ export default function Home() {
                   placeholder="https://www.roblox.com/games/..."
                   value={targetUrl}
                   onChange={(e) => setTargetUrl(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !isAttacking && targetUrl.trim()) {
+                      startAttack();
+                    }
+                  }}
                   className="h-14 px-4 text-base font-mono border-2 bg-background"
                   disabled={isAttacking}
                   data-testid="input-target-url"
@@ -228,7 +223,7 @@ export default function Home() {
                   data-testid="button-start-attack"
                 >
                   <Play className="w-5 h-5 mr-2" />
-                  INITIATE ATTACK
+                  SALDIRI BAŞLAT
                 </Button>
                 
                 <Button
@@ -239,7 +234,7 @@ export default function Home() {
                   data-testid="button-stop-attack"
                 >
                   <Square className="w-5 h-5 mr-2" />
-                  STOP
+                  DURDUR
                 </Button>
                 
                 <Button
@@ -249,7 +244,7 @@ export default function Home() {
                   data-testid="button-clear"
                 >
                   <Trash2 className="w-5 h-5 mr-2" />
-                  CLEAR
+                  TEMİZLE
                 </Button>
               </div>
             </div>
@@ -262,7 +257,7 @@ export default function Home() {
           {servers.length > 0 && (
             <div className="space-y-4">
               <h2 className="text-xl font-bold tracking-widest uppercase text-foreground">
-                ACTIVE SERVERS
+                AKTİF SUNUCULAR
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {servers.map((server) => (
@@ -276,7 +271,7 @@ export default function Home() {
             <>
               <div className="space-y-6">
                 <h2 className="text-xl font-bold tracking-widest uppercase text-foreground">
-                  ATTACK METRICS
+                  SALDIRI METRİKLERİ
                 </h2>
                 <div className="space-y-4">
                   <ProgressBar 
@@ -305,7 +300,7 @@ export default function Home() {
 
               <div className="space-y-4">
                 <h2 className="text-xl font-bold tracking-widest uppercase text-foreground">
-                  STATISTICS
+                  İSTATİSTİKLER
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <StatCard 
