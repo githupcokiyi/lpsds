@@ -31,6 +31,7 @@ export default function Home() {
     bandwidth: 0,
     duration: 0,
   });
+  const [statsInterval, setStatsInterval] = useState<NodeJS.Timeout | null>(null);
 
   const getTimestamp = () => {
     const now = new Date();
@@ -108,6 +109,16 @@ export default function Home() {
         });
       });
 
+      if (realServers.length === 0) {
+        logs.push({ 
+          timestamp: getTimestamp(), 
+          message: '> Uyarı: Şu anda aktif sunucu bulunamadı' 
+        });
+        setTerminalLines([...logs]);
+        setIsAttacking(false);
+        return;
+      }
+
       logs.push({ timestamp: getTimestamp(), message: '> Saldırı başlatılıyor...' });
       logs.push({ timestamp: getTimestamp(), message: '> Bağlantı kuruldu' });
       logs.push({ timestamp: getTimestamp(), message: '> Saldırı aktif' });
@@ -115,7 +126,7 @@ export default function Home() {
       setTerminalLines([...logs]);
 
       let duration = 0;
-      const statsInterval = setInterval(() => {
+      const interval = setInterval(() => {
         duration++;
         setStats({
           packets: Math.floor(Math.random() * 1000000) + duration * 50000,
@@ -129,9 +140,7 @@ export default function Home() {
         })));
       }, 1000);
 
-      setTimeout(() => {
-        clearInterval(statsInterval);
-      }, 10000);
+      setStatsInterval(interval);
 
     } catch (error) {
       logs.push({ 
@@ -149,7 +158,12 @@ export default function Home() {
 
   const stopAttack = () => {
     console.log('Attack stopped');
-    setIsAttacking(false);
+    
+    if (statsInterval) {
+      clearInterval(statsInterval);
+      setStatsInterval(null);
+    }
+    
     setTerminalLines(prev => [
       ...prev,
       { timestamp: getTimestamp(), message: '> Saldırı durduruldu' },
@@ -157,10 +171,20 @@ export default function Home() {
     ]);
     
     setServers(prev => prev.map(s => ({ ...s, status: 'idle' })));
+    
+    setTimeout(() => {
+      setIsAttacking(false);
+    }, 100);
   };
 
   const clearAll = () => {
     console.log('Clearing all data');
+    
+    if (statsInterval) {
+      clearInterval(statsInterval);
+      setStatsInterval(null);
+    }
+    
     setTargetUrl('');
     setIsAttacking(false);
     setTerminalLines([]);
