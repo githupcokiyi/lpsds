@@ -55,7 +55,7 @@ export default function Home() {
     return servers;
   };
 
-  const startAttack = () => {
+  const startAttack = async () => {
     if (!targetUrl.trim()) return;
     
     setIsAttacking(true);
@@ -64,27 +64,61 @@ export default function Home() {
     setStats({ packets: 0, bandwidth: 0, duration: 0 });
 
     const logs: TerminalLine[] = [
-      { timestamp: getTimestamp(), message: '> Initializing CHEST protocol...' },
+      { timestamp: getTimestamp(), message: '> Initializing CHES protocol...' },
       { timestamp: getTimestamp(), message: `> Target URL: ${targetUrl}` },
       { timestamp: getTimestamp(), message: '> Resolving domain...' },
-      { timestamp: getTimestamp(), message: '> DNS lookup complete' },
-      { timestamp: getTimestamp(), message: '> Scanning for active job instances...' },
+      { timestamp: getTimestamp(), message: '> Extracting place ID...' },
     ];
+    setTerminalLines([...logs]);
 
-    setTimeout(() => {
-      const serverCount = Math.floor(Math.random() * 8) + 4;
-      const newServers = generateRandomServers(serverCount);
-      setServers(newServers);
-      
+    try {
+      const response = await fetch('/api/scan', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ url: targetUrl }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        logs.push({ 
+          timestamp: getTimestamp(), 
+          message: `> ERROR: ${data.error || 'Failed to scan servers'}` 
+        });
+        setTerminalLines([...logs]);
+        setIsAttacking(false);
+        return;
+      }
+
       logs.push({ 
         timestamp: getTimestamp(), 
-        message: `> Found ${serverCount} active server instances` 
+        message: `> Place ID: ${data.placeId}` 
       });
-      
-      newServers.forEach((server, index) => {
+      logs.push({ 
+        timestamp: getTimestamp(), 
+        message: `> Scanning for active job instances...` 
+      });
+      logs.push({ 
+        timestamp: getTimestamp(), 
+        message: `> Found ${data.serverCount} active server instances` 
+      });
+
+      const realServers: ServerData[] = data.servers.map((server: any) => ({
+        serverId: server.serverId,
+        ipAddress: `ROBLOX-${server.placeId}`,
+        region: 'GLOBAL',
+        status: 'active' as const,
+        playerCount: server.playerCount,
+      }));
+
+      setServers(realServers);
+
+      realServers.forEach((server) => {
         logs.push({
           timestamp: getTimestamp(),
-          message: `> Job ID: ${server.serverId} | IP: ${server.ipAddress} | Players: ${server.playerCount}`,
+          message: `> Job ID: ${server.serverId} | Players: ${server.playerCount}`,
         });
       });
 
@@ -92,7 +126,7 @@ export default function Home() {
       logs.push({ timestamp: getTimestamp(), message: '> Initiating DDoS sequence...' });
       logs.push({ timestamp: getTimestamp(), message: '> Attack in progress...' });
       
-      setTerminalLines(logs);
+      setTerminalLines([...logs]);
 
       let duration = 0;
       const statsInterval = setInterval(() => {
@@ -112,7 +146,15 @@ export default function Home() {
       setTimeout(() => {
         clearInterval(statsInterval);
       }, 10000);
-    }, 2000);
+
+    } catch (error) {
+      logs.push({ 
+        timestamp: getTimestamp(), 
+        message: `> ERROR: Network error - ${error instanceof Error ? error.message : 'Unknown error'}` 
+      });
+      setTerminalLines([...logs]);
+      setIsAttacking(false);
+    }
   };
 
   const stopAttack = () => {
@@ -144,7 +186,7 @@ export default function Home() {
         <header className="h-16 border-b-2 border-border flex items-center justify-between px-6 bg-background/80 backdrop-blur-sm">
           <div className="flex items-center gap-4">
             <h1 className="text-2xl md:text-4xl font-bold tracking-widest text-primary" data-testid="text-title">
-              CHEST SOFTWARE
+              CHES SOFTWARE
             </h1>
             <div className="hidden md:flex items-center gap-2 text-xs font-mono">
               <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
