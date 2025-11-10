@@ -48,7 +48,7 @@ export default function Home() {
     setStats({ packets: 0, bandwidth: 0, duration: 0 });
 
     const logs: TerminalLine[] = [
-      { timestamp: getTimestamp(), message: '> CHES protokolü başlatılıyor...' },
+      { timestamp: getTimestamp(), message: '> Saldırılar  başlatılıyor...' },
       { timestamp: getTimestamp(), message: `> Hedef URL: ${targetUrl}` },
       { timestamp: getTimestamp(), message: '> Domain çözümleniyor...' },
       { timestamp: getTimestamp(), message: '> Place ID ayıklanıyor...' },
